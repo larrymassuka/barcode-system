@@ -6,6 +6,7 @@ use App\Models\Product;
 use App\Models\Sale;
 use App\Services\StockService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class PosController extends Controller
 {
@@ -105,26 +106,39 @@ class PosController extends Controller
         $amountPaid   = $isPaid ? $totalUsd : 0;
         $customerName = $isPaid ? null : $request->input('customer_name');
 
-        $sale = Sale::create([
-            'user_id'          => auth()->id(),
-            'subtotal'         => $subtotalUsd,
-            'discount'         => $discountUsd,
-            'total_amount'     => $totalUsd,
-            'total_amount_tzs' => $totalTzs,
-            'payment_method'   => $request->input('payment_method', 'cash'),
-            'payment_currency' => $request->input('payment_currency', 'USD'),
-            'payment_status'   => $isPaid ? 'paid' : 'unpaid',
-            'amount_paid'      => $amountPaid,
-            'paid_at'          => $isPaid ? now() : null,
-            'paid_by'          => $isPaid ? auth()->id() : null,
-            'customer_name'    => $customerName,
-        ]);
+        // Atomic: sale + stock movements together
+        $sale = DB::transaction(function () use (
+            $request, $stock, $cart,
+            $subtotalUsd, $discountUsd, $totalUsd, $totalTzs,
+            $isPaid, $amountPaid, $customerName
+        ) {
+            $sale = Sale::create([
+                'user_id'          => auth()->id(),
+                'subtotal'         => $subtotalUsd,
+                'discount'         => $discountUsd,
+                'total_amount'     => $totalUsd,
+                'total_amount_tzs' => $totalTzs,
+                'payment_method'   => $request->input('payment_method', 'cash'),
+                'payment_currency' => $request->input('payment_currency', 'USD'),
+                'payment_status'   => $isPaid ? 'paid' : 'unpaid',
+                'amount_paid'      => $amountPaid,
+                'paid_at'          => $isPaid ? now() : null,
+                'paid_by'          => $isPaid ? auth()->id() : null,
+                'customer_name'    => $customerName,
+            ]);
 
-        foreach ($cart as $item) {
-            $product  = Product::find($item['product_id']);
-            $movement = $stock->recordSale($product, $item['qty']);
-            $movement->update(['sale_id' => $sale->id]);
-        }
+            foreach ($cart as $item) {
+                $product = Product::find($item['product_id']);
+                if (!$product) {
+                    throw new \RuntimeException("Product {$item['product_id']} not found.");
+                }
+
+                $movement = $stock->recordSale($product, $item['qty']);
+                $movement->update(['sale_id' => $sale->id]);
+            }
+
+            return $sale;
+        });
 
         session()->forget('cart');
 

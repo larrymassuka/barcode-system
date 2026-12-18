@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\PosController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\PublicProductController;
@@ -13,18 +14,16 @@ use Illuminate\Support\Facades\Route;
 // Breeze Auth Routes
 require __DIR__.'/auth.php';
 
-// PUBLIC ROUTES (no auth) — customer-facing product page and QR
-Route::get('/p/{product}', [PublicProductController::class, 'show'])
-    ->name('public.product');
-
-Route::get('/products/{product}/qr', [ProductController::class, 'qr'])
-    ->name('products.qr');
+// PUBLIC ROUTES (no auth)
+Route::get('/p/{product}', [PublicProductController::class, 'show'])->name('public.product');
+Route::get('/products/{product}/qr', [ProductController::class, 'qr'])->name('products.qr');
 
 // AUTHENTICATED ROUTES
 Route::middleware(['auth'])->group(function () {
 
-    // Dashboard
-    Route::get('/', fn () => view('dashboard'))->name('dashboard');
+    // Dashboard — single source of truth (controller-based)
+    Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/dashboard', [DashboardController::class, 'index']);
 
     // POS
     Route::get('/pos', [PosController::class, 'index'])->name('pos.index');

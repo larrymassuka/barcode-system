@@ -6,61 +6,167 @@
 {{-- Quick actions --}}
 <div class="row g-3 mb-4">
     <div class="col-md-4">
-        <a href="{{ route('pos.index') }}" class="btn btn-warning btn-lg w-100 py-4 fw-bold">
-            💰 Sell Item
-        </a>
+        <a href="{{ route('pos.index') }}" class="btn btn-warning btn-lg w-100 py-4 fw-bold">💰 Sell Item</a>
     </div>
     <div class="col-md-4">
-        <a href="{{ route('products.create') }}" class="btn btn-primary btn-lg w-100 py-4 fw-bold">
-            ➕ Add Product
-        </a>
+        <a href="{{ route('products.create') }}" class="btn btn-primary btn-lg w-100 py-4 fw-bold">➕ Add Product</a>
     </div>
     <div class="col-md-4">
-        <a href="{{ route('products.index') }}" class="btn btn-secondary btn-lg w-100 py-4 fw-bold">
-            📦 View All Products
-        </a>
+        <a href="{{ route('products.index') }}" class="btn btn-secondary btn-lg w-100 py-4 fw-bold">📦 View All Products</a>
     </div>
 </div>
 
 {{-- Stats --}}
 <div class="row g-3">
     <div class="col-md-3">
-        <div class="card">
+        <div class="card border-0 shadow-sm">
             <div class="card-body">
                 <div class="text-muted small">Total products</div>
-                <div class="fs-3">{{ \App\Models\Product::count() }}</div>
+                <div class="fs-3 fw-semibold">{{ number_format($totalProducts) }}</div>
             </div>
         </div>
     </div>
     <div class="col-md-3">
-        <div class="card">
+        <div class="card border-0 shadow-sm">
             <div class="card-body">
                 <div class="text-muted small">Sales today</div>
-                <div class="fs-3">
-                    {{ \App\Models\Sale::whereDate('created_at', today())->count() }}
-                </div>
+                <div class="fs-3 fw-semibold">{{ number_format($salesToday) }}</div>
             </div>
         </div>
     </div>
     <div class="col-md-3">
-        <div class="card">
+        <div class="card border-0 shadow-sm">
             <div class="card-body">
                 <div class="text-muted small">Revenue today (USD)</div>
-                <div class="fs-3">
-                    $ {{ number_format(\App\Models\Sale::where('payment_status', 'paid')->whereDate('created_at', today())->sum('total_amount'), 2) }}
-                </div>
+                <div class="fs-3 fw-semibold text-success">$ {{ number_format($revenueToday, 2) }}</div>
             </div>
         </div>
     </div>
     <div class="col-md-3">
-        <div class="card">
+        <div class="card border-0 shadow-sm">
             <div class="card-body">
                 <div class="text-muted small">Unpaid today (USD)</div>
-                <div class="fs-3 text-danger">
-                    $ {{ number_format(\App\Models\Sale::where('payment_status', 'unpaid')->whereDate('created_at', today())->sum('total_amount'), 2) }}
-                </div>
+                <div class="fs-3 fw-semibold text-danger">$ {{ number_format($unpaidToday, 2) }}</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{-- Charts --}}
+<div class="row g-3 mt-1">
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <h6 class="text-muted mb-3">Revenue — last 7 days (USD)</h6>
+                <canvas id="revenueChart" height="120"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <h6 class="text-muted mb-3">Payment status (all time)</h6>
+                <canvas id="paymentPie" height="220"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <h6 class="text-muted mb-3">Sales count — last 7 days</h6>
+                <canvas id="salesLine" height="120"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <h6 class="text-muted mb-3">Top 5 products (qty sold)</h6>
+                <canvas id="topProducts" height="220"></canvas>
             </div>
         </div>
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+    const labels     = @json($chartLabels);
+    const revenue    = @json($chartRevenue);
+    const salesCount = @json($chartSalesCount);
+
+    new Chart(document.getElementById('revenueChart'), {
+        type: 'bar',
+        data: {
+            labels,
+            datasets: [{
+                label: 'Revenue (USD)',
+                data: revenue,
+                backgroundColor: 'rgba(79,140,255,.7)',
+                borderRadius: 6,
+            }]
+        },
+        options: {
+            plugins: { legend: { display: false } },
+            scales: { y: { beginAtZero: true } }
+        }
+    });
+
+    new Chart(document.getElementById('salesLine'), {
+        type: 'line',
+        data: {
+            labels,
+            datasets: [{
+                label: 'Sales',
+                data: salesCount,
+                borderColor: '#34c759',
+                backgroundColor: 'rgba(52,199,89,.15)',
+                fill: true,
+                tension: .35,
+                pointRadius: 4,
+            }]
+        },
+        options: {
+            plugins: { legend: { display: false } },
+            scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+        }
+    });
+
+    new Chart(document.getElementById('paymentPie'), {
+        type: 'pie',
+        data: {
+            labels: ['Paid', 'Unpaid'],
+            datasets: [{
+                data: [{{ $paidCount }}, {{ $unpaidCount }}],
+                backgroundColor: ['#34c759', '#ff3b30'],
+                borderWidth: 0,
+            }]
+        },
+        options: { plugins: { legend: { position: 'bottom' } } }
+    });
+
+    const topLabels = @json($topProducts->keys());
+    const topData   = @json($topProducts->values());
+    if (topLabels.length) {
+        new Chart(document.getElementById('topProducts'), {
+            type: 'doughnut',
+            data: {
+                labels: topLabels,
+                datasets: [{
+                    data: topData,
+                    backgroundColor: ['#4f8cff','#34c759','#ff9f0a','#af52de','#ff375f'],
+                    borderWidth: 0,
+                }]
+            },
+            options: { plugins: { legend: { position: 'bottom' } } }
+        });
+    } else {
+        document.getElementById('topProducts').outerHTML =
+            '<p class="text-muted text-center mt-5">No sales data yet.</p>';
+    }
+</script>
+@endpush
