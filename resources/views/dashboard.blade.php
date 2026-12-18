@@ -93,7 +93,8 @@
 @endsection
 
 @push('scripts')
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+{{-- Self-hosted Chart.js — no CDN dependency, works on any server --}}
+<script src="{{ asset('js/chart.umd.min.js') }}"></script>
 <script>
     const labels     = @json($chartLabels);
     const revenue    = @json($chartRevenue);

@@ -17,40 +17,13 @@
 
         <div class="d-flex align-items-center gap-2 flex-wrap">
 
-            {{-- Main action --}}
-            <a href="{{ route('pos.index') }}" class="btn btn-warning btn-sm fw-bold">
-                💰 SELL
-            </a>
-
-            {{-- Products --}}
-            <a href="{{ route('products.index') }}" class="nav-link text-white">
-                Products
-            </a>
-
-            {{-- Categories --}}
-            <a href="{{ route('categories.index') }}" class="nav-link text-white">
-                Categories
-            </a>
-
-            {{-- Labels --}}
-            <a href="{{ route('products.labels') }}" class="nav-link text-white">
-                Labels
-            </a>
-
-            {{-- Reports --}}
-            <a href="{{ route('reports.index') }}" class="nav-link text-white">
-                Reports
-            </a>
-
-            {{-- Sales Receipts --}}
-            <a href="{{ route('sales.index') }}" class="nav-link text-white">
-                Sales Receipts
-            </a>
-
-            {{-- Scan --}}
-            <a href="{{ route('scan.index') }}" class="nav-link text-white">
-                Scan
-            </a>
+            <a href="{{ route('pos.index') }}" class="btn btn-warning btn-sm fw-bold">💰 SELL</a>
+            <a href="{{ route('products.index') }}" class="nav-link text-white">Products</a>
+            <a href="{{ route('categories.index') }}" class="nav-link text-white">Categories</a>
+            <a href="{{ route('products.labels') }}" class="nav-link text-white">Labels</a>
+            <a href="{{ route('reports.index') }}" class="nav-link text-white">Reports</a>
+            <a href="{{ route('sales.index') }}" class="nav-link text-white">Sales Receipts</a>
+            <a href="{{ route('scan.index') }}" class="nav-link text-white">Scan</a>
 
             @auth
                 <span class="text-white-50 small ms-2">{{ auth()->user()->name }}</span>
