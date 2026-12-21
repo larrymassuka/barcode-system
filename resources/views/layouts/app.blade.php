@@ -26,6 +26,9 @@
             <a href="{{ route('scan.index') }}" class="nav-link text-white">Scan</a>
 
             @auth
+                @if(auth()->user()->store)
+                    <span class="badge bg-info">{{ auth()->user()->store->name }}</span>
+                @endif
                 <span class="text-white-50 small ms-2">{{ auth()->user()->name }}</span>
                 <form method="POST" action="{{ route('logout') }}" class="m-0">
                     @csrf

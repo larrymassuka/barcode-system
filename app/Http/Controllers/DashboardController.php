@@ -45,12 +45,17 @@ class DashboardController extends Controller
         $chartRevenue    = $days->map(fn ($d) => (float) ($revenueByDay[$d] ?? 0))->values();
         $chartSalesCount = $days->map(fn ($d) => (int) ($salesByDay[$d] ?? 0))->values();
 
-        // --- Top 5 products by qty sold (from stock_movements) ---
-        // StockService writes type='sale' and negative quantity, so ABS() normalizes it.
-        $topProducts = DB::table('stock_movements')
+        // --- Top 5 products by qty sold (raw query — scope manually) ---
+        $topQuery = DB::table('stock_movements')
             ->join('products', 'products.id', '=', 'stock_movements.product_id')
             ->whereNotNull('stock_movements.sale_id')
-            ->where('stock_movements.type', 'sale')
+            ->where('stock_movements.type', 'sale');
+
+        if (auth()->check() && auth()->user()->store_id) {
+            $topQuery->where('stock_movements.store_id', auth()->user()->store_id);
+        }
+
+        $topProducts = $topQuery
             ->selectRaw('products.name as name, SUM(ABS(stock_movements.quantity)) as qty')
             ->groupBy('products.name')
             ->orderByDesc('qty')

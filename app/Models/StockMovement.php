@@ -2,11 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToStore;
 use Illuminate\Database\Eloquent\Model;
 
 class StockMovement extends Model
 {
-       protected $fillable = [
+    use BelongsToStore;
+
+    protected $fillable = [
+        'store_id',
         'product_id', 'user_id', 'sale_id', 'type', 'quantity',
         'stock_after', 'unit_price', 'note',
     ];
