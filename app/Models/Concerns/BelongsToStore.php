@@ -9,22 +9,35 @@ trait BelongsToStore
 {
     public static function bootBelongsToStore(): void
     {
-        // Auto-set store_id when creating, from the logged-in user's store
+        // Auto-set store_id on create from logged-in user — only for staff with a store
         static::creating(function ($model) {
-            if (auth()->check() && auth()->user()->store_id && !$model->store_id) {
-                $model->store_id = auth()->user()->store_id;
+            if (!auth()->check()) {
+                return;
+            }
+
+            $user = auth()->user();
+
+            if (!$user->seesAllStores() && !$model->store_id) {
+                $model->store_id = $user->store_id;
             }
         });
 
-        // Auto-filter queries by the logged-in user's store
-        // (only when the user has a store assigned)
+        // Auto-filter queries — skip for owners / users with no store
         static::addGlobalScope('store', function (Builder $builder) {
-            if (auth()->check() && auth()->user()->store_id) {
-                $builder->where(
-                    $builder->getModel()->getTable() . '.store_id',
-                    auth()->user()->store_id
-                );
+            if (!auth()->check()) {
+                return;
             }
+
+            $user = auth()->user();
+
+            if ($user->seesAllStores()) {
+                return; // Owner sees all stores
+            }
+
+            $builder->where(
+                $builder->getModel()->getTable() . '.store_id',
+                $user->store_id
+            );
         });
     }
 

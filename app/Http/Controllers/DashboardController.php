@@ -45,13 +45,13 @@ class DashboardController extends Controller
         $chartRevenue    = $days->map(fn ($d) => (float) ($revenueByDay[$d] ?? 0))->values();
         $chartSalesCount = $days->map(fn ($d) => (int) ($salesByDay[$d] ?? 0))->values();
 
-        // --- Top 5 products by qty sold (raw query — scope manually) ---
+        // --- Top 5 products (raw query — manual scope) ---
         $topQuery = DB::table('stock_movements')
             ->join('products', 'products.id', '=', 'stock_movements.product_id')
             ->whereNotNull('stock_movements.sale_id')
             ->where('stock_movements.type', 'sale');
 
-        if (auth()->check() && auth()->user()->store_id) {
+        if (auth()->check() && !auth()->user()->seesAllStores()) {
             $topQuery->where('stock_movements.store_id', auth()->user()->store_id);
         }
 

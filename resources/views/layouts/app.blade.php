@@ -26,9 +26,16 @@
             <a href="{{ route('scan.index') }}" class="nav-link text-white">Scan</a>
 
             @auth
-                @if(auth()->user()->store)
+                @if(auth()->user()->isOwner())
+                    <a href="{{ route('stores.index') }}" class="nav-link text-white">Stores</a>
+                @endif
+
+                @if(auth()->user()->isOwner())
+                    <span class="badge bg-warning text-dark">Owner — All Stores</span>
+                @elseif(auth()->user()->store)
                     <span class="badge bg-info">{{ auth()->user()->store->name }}</span>
                 @endif
+
                 <span class="text-white-50 small ms-2">{{ auth()->user()->name }}</span>
                 <form method="POST" action="{{ route('logout') }}" class="m-0">
                     @csrf

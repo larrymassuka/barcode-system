@@ -9,6 +9,7 @@ use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SalesController;
 use App\Http\Controllers\ScanController;
 use App\Http\Controllers\StockController;
+use App\Http\Controllers\StoreController;
 use Illuminate\Support\Facades\Route;
 
 // Breeze Auth Routes
@@ -21,7 +22,7 @@ Route::get('/products/{product}/qr', [ProductController::class, 'qr'])->name('pr
 // AUTHENTICATED ROUTES
 Route::middleware(['auth'])->group(function () {
 
-    // Dashboard — single source of truth (controller-based)
+    // Dashboard
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/dashboard', [DashboardController::class, 'index']);
 
@@ -57,4 +58,12 @@ Route::middleware(['auth'])->group(function () {
     // Scan Page
     Route::get('/scan', [ScanController::class, 'index'])->name('scan.index');
     Route::post('/scan', [ScanController::class, 'lookup'])->name('scan.lookup');
+
+    // Stores — owner only
+    Route::middleware('owner')->group(function () {
+    Route::get('/stores', [StoreController::class, 'index'])->name('stores.index');
+    Route::post('/stores', [StoreController::class, 'store'])->name('stores.store');
+    Route::get('/stores/{store}', [StoreController::class, 'show'])->name('stores.show'); // ← NEW
+    Route::put('/stores/{store}', [StoreController::class, 'update'])->name('stores.update');
+});
 });
