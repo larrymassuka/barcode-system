@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Product;
 use App\Models\Sale;
+use App\Models\Store;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -11,7 +12,10 @@ class DashboardController extends Controller
 {
     public function index()
     {
-        // --- Stat cards ---
+        $user = auth()->user();
+        $isOwner = $user->seesAllStores();
+
+        // --- Stat cards (scoped to current user via global scope) ---
         $totalProducts = Product::count();
         $salesToday    = Sale::whereDate('created_at', today())->count();
 
@@ -51,8 +55,8 @@ class DashboardController extends Controller
             ->whereNotNull('stock_movements.sale_id')
             ->where('stock_movements.type', 'sale');
 
-        if (auth()->check() && !auth()->user()->seesAllStores()) {
-            $topQuery->where('stock_movements.store_id', auth()->user()->store_id);
+        if (!$isOwner) {
+            $topQuery->where('stock_movements.store_id', $user->store_id);
         }
 
         $topProducts = $topQuery
@@ -61,6 +65,45 @@ class DashboardController extends Controller
             ->orderByDesc('qty')
             ->limit(5)
             ->pluck('qty', 'name');
+
+        // --- Per-store summary (ONLY for owner) ---
+        $storeSummaries = collect();
+
+        if ($isOwner) {
+            $stores = Store::orderBy('id')->get();
+
+            foreach ($stores as $store) {
+                $productsCount = Product::withoutGlobalScope('store')
+                    ->where('store_id', $store->id)
+                    ->count();
+
+                $salesToday = Sale::withoutGlobalScope('store')
+                    ->where('store_id', $store->id)
+                    ->whereDate('created_at', today())
+                    ->count();
+
+                $revenueToday = Sale::withoutGlobalScope('store')
+                    ->where('store_id', $store->id)
+                    ->where('payment_status', 'paid')
+                    ->whereDate('created_at', today())
+                    ->sum('total_amount');
+
+                $revenueThisMonth = Sale::withoutGlobalScope('store')
+                    ->where('store_id', $store->id)
+                    ->where('payment_status', 'paid')
+                    ->whereYear('created_at', now()->year)
+                    ->whereMonth('created_at', now()->month)
+                    ->sum('total_amount');
+
+                $storeSummaries->push([
+                    'store'             => $store,
+                    'products_count'    => $productsCount,
+                    'sales_today'       => $salesToday,
+                    'revenue_today'     => $revenueToday,
+                    'revenue_this_month' => $revenueThisMonth,
+                ]);
+            }
+        }
 
         return view('dashboard', compact(
             'totalProducts',
@@ -72,7 +115,9 @@ class DashboardController extends Controller
             'chartLabels',
             'chartRevenue',
             'chartSalesCount',
-            'topProducts'
+            'topProducts',
+            'storeSummaries',
+            'isOwner'
         ));
     }
 }

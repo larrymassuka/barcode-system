@@ -16,6 +16,56 @@
     </div>
 </div>
 
+{{-- Owner: per-store overview --}}
+@if($isOwner && $storeSummaries->isNotEmpty())
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white fw-semibold d-flex justify-content-between align-items-center">
+            <span>📊 Stores Overview</span>
+            <a href="{{ route('stores.index') }}" class="btn btn-sm btn-outline-primary">Manage Stores</a>
+        </div>
+        <div class="card-body">
+            <div class="row g-3">
+                @foreach($storeSummaries as $summary)
+                    <div class="col-md-6 col-lg-4">
+                        <div class="border rounded p-3 h-100">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <div>
+                                    <div class="fw-semibold fs-5">{{ $summary['store']->name }}</div>
+                                    <div class="text-muted small">
+                                        <code>{{ $summary['store']->code }}</code>
+                                        @if($summary['store']->location) · {{ $summary['store']->location }} @endif
+                                    </div>
+                                </div>
+                                <a href="{{ route('stores.show', $summary['store']) }}"
+                                   class="btn btn-sm btn-outline-success">View →</a>
+                            </div>
+
+                            <div class="row g-2 mt-2">
+                                <div class="col-6">
+                                    <div class="text-muted small">Products</div>
+                                    <div class="fw-semibold fs-5">{{ number_format($summary['products_count']) }}</div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="text-muted small">Sales today</div>
+                                    <div class="fw-semibold fs-5">{{ number_format($summary['sales_today']) }}</div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="text-muted small">Revenue today</div>
+                                    <div class="fw-semibold text-success">$ {{ number_format($summary['revenue_today'], 2) }}</div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="text-muted small">Revenue this month</div>
+                                    <div class="fw-semibold text-success">$ {{ number_format($summary['revenue_this_month'], 2) }}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        </div>
+    </div>
+@endif
+
 {{-- Stats --}}
 <div class="row g-3">
     <div class="col-md-3">
