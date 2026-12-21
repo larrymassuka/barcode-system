@@ -11,12 +11,28 @@ class StoreSeeder extends Seeder
     {
         $now = now();
 
-        DB::table('stores')->insert([
-            ['name' => 'Main Store', 'code' => 'MAIN', 'location' => 'Dar es Salaam',
-             'is_active' => true, 'created_at' => $now, 'updated_at' => $now],
-            ['name' => 'Branch 2',   'code' => 'BR2',  'location' => 'Arusha',
-             'is_active' => true, 'created_at' => $now, 'updated_at' => $now],
-        ]);
+        // Two stores — idempotent (won't crash if they already exist)
+        DB::table('stores')->updateOrInsert(
+            ['code' => 'MAIN'],
+            [
+                'name'       => 'Main Store',
+                'location'   => 'Dar es Salaam',
+                'is_active'  => true,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]
+        );
+
+        DB::table('stores')->updateOrInsert(
+            ['code' => 'BR2'],
+            [
+                'name'       => 'Branch 2',
+                'location'   => 'Arusha',
+                'is_active'  => true,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]
+        );
 
         // Backfill: all existing records belong to Main Store (id = 1)
         foreach (['users', 'products', 'sales', 'stock_movements', 'categories'] as $t) {

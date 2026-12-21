@@ -16,6 +16,16 @@
             <x-input-error :messages="$errors->get('email')" class="mt-2" />
         </div>
 
+        <!-- Store Code -->
+        <div class="mt-4">
+            <x-input-label for="store_code" :value="__('Store Code')" />
+            <x-text-input id="store_code" class="block mt-1 w-full" type="text" name="store_code" :value="old('store_code')" required placeholder="MAIN or BR2" />
+            <x-input-error :messages="$errors->get('store_code')" class="mt-2" />
+            <p class="text-sm text-gray-600 mt-1">
+                Ask your manager for your store's code.
+            </p>
+        </div>
+
         <!-- Password -->
         <div class="mt-4">
             <x-input-label for="password" :value="__('Password')" />
